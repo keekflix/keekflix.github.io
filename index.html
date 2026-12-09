@@ -12,8 +12,8 @@
   <meta property="og:image" content="https://keekflix.github.io/assets/keekflix-share.png">
   <link rel="canonical" href="https://keekflix.github.io/">
   <link rel="icon" href="./assets/keekflix.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./assets/site.css">
-  <script src="./assets/site.js" defer></script>
+  <link rel="stylesheet" href="./assets/site.css?v=2">
+  <script src="./assets/site.js?v=2" defer></script>
   <title>Keekflix — Aplicativos</title>
 </head>
 <body>
@@ -36,6 +36,12 @@
   <symbol id="chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7V5Z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24">
+    <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/>
+    <circle cx="12" cy="12" r="2.5"/>
+  </symbol>
   <symbol id="arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></symbol>
   <symbol id="clapperboard" viewBox="0 0 24 24">
     <path d="m4 11 16.4-4a1 1 0 0 0 .7-1.3l-.8-2.8a1 1 0 0 0-1.2-.7l-16.3 4A1 1 0 0 0 2 7.4l.9 3.7m1.1-.1h17v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9m4-6 2.5 3.2m4-4.7L16 6.8"/>
@@ -82,11 +88,14 @@
           </a>
         </div>
         <div class="gallery">
-          <div class="gallery-caption" aria-live="polite">
+          <div class="gallery-caption" aria-live="off" aria-atomic="true">
             <span class="gallery-title">Sintel</span>
             <span class="gallery-credit">2010 · Blender Foundation</span>
           </div>
           <div class="gallery-controls" hidden>
+            <button class="icon-button" type="button" data-gallery-autoplay aria-label="Pausar galeria">
+              <svg aria-hidden="true"><use href="#pause"/></svg>
+            </button>
             <button class="icon-button" type="button" data-gallery-step="-1" aria-label="Imagem anterior">
               <svg aria-hidden="true"><use href="#chevron-left"/></svg>
             </button>
@@ -211,18 +220,51 @@
         </div>
       </div>
     </section>
+    <section id="privacidade" class="privacy-section" aria-labelledby="privacy-title">
+      <div class="shell privacy-inner">
+        <h2 id="privacy-title">Política de privacidade</h2>
+        <div class="privacy-topics">
+          <div>
+            <h3>Visitas a este site</h3>
+            <p>O GitHub Pages hospeda esta página e registra o endereço IP dos visitantes para fins de segurança. Ao abrir a página, seu navegador consulta o Count API para somar uma visualização ao total exibido no rodapé. O serviço recebe dados técnicos da conexão, como o endereço IP.</p>
+            <p class="privacy-links">
+              <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">Política de privacidade do GitHub</a>
+              <a href="https://countapi.mileshilliard.com/" rel="noreferrer">Serviço de contagem</a>
+            </p>
+          </div>
+          <div>
+            <h3>Dados no aplicativo</h3>
+            <p>Os aplicativos se conectam à instalação Keekflix usada pela sua conta. Essa instalação trata dados como e-mail, nome de usuário, histórico e preferências para autenticação e funcionamento dos perfis. Consulte a política disponível no aplicativo ou fale com quem administra a sua instalação para saber mais e solicitar acesso ou exclusão de dados.</p>
+          </div>
+          <div>
+            <h3>Conteúdo e direitos autorais</h3>
+            <p>Os servidores de distribuição do Keekflix se destinam exclusivamente a este site e aos aplicativos. O download e o armazenamento dos filmes, séries, músicas e outros arquivos escolhidos pelos usuários acontecem nos aparelhos ou nas instalações que utilizam.</p>
+            <p>Cada usuário responde pelo conteúdo que baixa, armazena, reproduz ou compartilha. Use o Keekflix apenas com obras próprias, em domínio público ou com autorização do titular dos direitos. O projeto repudia o uso da plataforma para violar direitos autorais ou termos de licença.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <a class="brand" href="#inicio" aria-label="Keekflix — voltar ao início">
-        <img src="./assets/keekflix.svg" width="30" height="30" alt="">
-        <span>KEEKFLIX<span class="brand-period">.</span></span>
-      </a>
-      <details class="artwork-credits">
-        <summary>Créditos das imagens</summary>
-        <p>Fotogramas recortados de <a href="https://download.blender.org/durian/trailer/">Sintel</a>, <a href="https://download.blender.org/peach/">Big Buck Bunny</a> e <a href="https://download.blender.org/demo/movies/ToS/">Tears of Steel</a>, © Blender Foundation, sob a licença <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
-      </details>
+      <div>
+        <a class="brand" href="#inicio" aria-label="Keekflix — voltar ao início">
+          <img src="./assets/keekflix.svg" width="30" height="30" alt="">
+          <span>KEEKFLIX<span class="brand-period">.</span></span>
+        </a>
+        <p class="visit-counter">
+          <svg aria-hidden="true"><use href="#eye"/></svg>
+          <span>Visitas</span> <strong data-visit-total title="Contagem indisponível">—</strong>
+        </p>
+      </div>
+      <div class="footer-links">
+        <a class="footer-link" href="#privacidade">Política de privacidade</a>
+        <details class="artwork-credits">
+          <summary>Créditos das imagens</summary>
+          <p>Fotogramas recortados de <a href="https://download.blender.org/durian/trailer/">Sintel</a>, <a href="https://download.blender.org/peach/">Big Buck Bunny</a> e <a href="https://download.blender.org/demo/movies/ToS/">Tears of Steel</a>, © Blender Foundation, sob a licença <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p>
+        </details>
+      </div>
       <a class="back-to-top" href="#inicio">Voltar ao topo <svg aria-hidden="true"><use href="#arrow-up"/></svg></a>
     </div>
   </footer>

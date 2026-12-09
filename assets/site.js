@@ -1,7 +1,10 @@
 "use strict";
 
 const gallery = document.querySelector(".gallery");
+const galleryCaption = gallery.querySelector(".gallery-caption");
 const galleryControls = gallery.querySelector(".gallery-controls");
+const rotationButton = galleryControls.querySelector("[data-gallery-autoplay]");
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const heroArt = document.querySelector(".hero-art");
 const slides = [
   { title: "Sintel", year: 2010, image: heroArt.querySelector("img") },
@@ -10,9 +13,13 @@ const slides = [
 ];
 let displayedSlide = 0;
 let requestedSlide = 0;
+let slideRequest = 0;
+let rotating = !motionPreference.matches;
+let rotationTimer;
 
-async function showSlide(step) {
+async function showSlide(step, automatic = false) {
   requestedSlide = (requestedSlide + step + slides.length) % slides.length;
+  const request = ++slideRequest;
   const index = requestedSlide;
   const slide = slides[index];
   if (!slide.image) {
@@ -25,25 +32,59 @@ async function showSlide(step) {
   try {
     await slide.image.decode();
   } catch {
-    if (requestedSlide === index) requestedSlide = displayedSlide;
+    if (request === slideRequest && !automatic) requestedSlide = displayedSlide;
     return;
   }
 
-  if (requestedSlide !== index || displayedSlide === index) return;
+  if (request !== slideRequest || displayedSlide === index) return;
   if (!slide.image.isConnected) heroArt.append(slide.image);
   requestAnimationFrame(() => {
-    if (requestedSlide !== index || displayedSlide === index) return;
+    if (request !== slideRequest) return;
+    if (automatic && (!rotating || document.hidden)) {
+      requestedSlide = displayedSlide;
+      return;
+    }
     slides[displayedSlide].image.classList.remove("is-current");
     slide.image.classList.add("is-current");
     displayedSlide = index;
-    gallery.querySelector(".gallery-title").textContent = slide.title;
-    gallery.querySelector(".gallery-credit").textContent = slide.year + " · Blender Foundation";
+    galleryCaption.querySelector(".gallery-title").textContent = slide.title;
+    galleryCaption.querySelector(".gallery-credit").textContent = slide.year + " · Blender Foundation";
   });
 }
 
-for (const button of galleryControls.querySelectorAll("button")) {
-  button.addEventListener("click", () => showSlide(Number(button.dataset.galleryStep)));
+function scheduleRotation() {
+  clearTimeout(rotationTimer);
+  if (!rotating || document.hidden) return;
+  rotationTimer = setTimeout(() => {
+    galleryCaption.setAttribute("aria-live", "off");
+    void showSlide(1, true);
+    scheduleRotation();
+  }, 7000);
 }
+
+function setRotation(enabled) {
+  rotating = enabled;
+  const label = enabled ? "Pausar galeria" : "Retomar galeria";
+  rotationButton.setAttribute("aria-label", label);
+  rotationButton.title = label;
+  rotationButton.querySelector("use").setAttribute("href", enabled ? "#pause" : "#play");
+  galleryCaption.setAttribute("aria-live", enabled ? "off" : "polite");
+  scheduleRotation();
+}
+
+for (const button of galleryControls.querySelectorAll("[data-gallery-step]")) {
+  button.addEventListener("click", () => {
+    galleryCaption.setAttribute("aria-live", "polite");
+    void showSlide(Number(button.dataset.galleryStep));
+    scheduleRotation();
+  });
+}
+rotationButton.addEventListener("click", () => setRotation(!rotating));
+document.addEventListener("visibilitychange", scheduleRotation);
+motionPreference.addEventListener?.("change", (event) => {
+  if (event.matches) setRotation(false);
+});
+setRotation(rotating);
 galleryControls.hidden = false;
 
 const devices = new Map(
@@ -139,3 +180,28 @@ async function loadDownloads() {
 
 retryDownloads.addEventListener("click", loadDownloads);
 void loadDownloads();
+
+async function countVisit() {
+  const total = document.querySelector("[data-visit-total]");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch("https://countapi.mileshilliard.com/api/v1/hit/keekflix-github-io-visits", {
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal,
+    });
+    if (!response.ok) return;
+    const { value } = await response.json();
+    if (!Number.isSafeInteger(value) || value < 1) return;
+    total.textContent = new Intl.NumberFormat("pt-BR").format(value);
+    total.removeAttribute("title");
+  } catch {
+    // A failed request leaves the shared total unavailable.
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+if (window.location.hostname === "keekflix.github.io") void countVisit();

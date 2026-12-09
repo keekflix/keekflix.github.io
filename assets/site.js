@@ -1,9 +1,7 @@
 "use strict";
 
-const gallery = document.querySelector(".gallery");
-const galleryCaption = gallery.querySelector(".gallery-caption");
-const galleryControls = gallery.querySelector(".gallery-controls");
-const rotationButton = galleryControls.querySelector("[data-gallery-autoplay]");
+const galleryTitle = document.querySelector(".gallery-title");
+const galleryCredit = document.querySelector(".gallery-credit");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const heroArt = document.querySelector(".hero-art");
 const slides = [
@@ -12,15 +10,15 @@ const slides = [
   { title: "Tears of Steel", year: 2012, source: "./assets/tears-of-steel.webp" },
 ];
 let displayedSlide = 0;
-let requestedSlide = 0;
-let slideRequest = 0;
-let rotating = !motionPreference.matches;
+let nextSlide = 1;
 let rotationTimer;
 
-async function showSlide(step, automatic = false) {
-  requestedSlide = (requestedSlide + step + slides.length) % slides.length;
-  const request = ++slideRequest;
-  const index = requestedSlide;
+function canRotate() {
+  return !motionPreference.matches && !document.hidden;
+}
+
+async function advanceSlide(timer) {
+  const index = nextSlide;
   const slide = slides[index];
   if (!slide.image) {
     slide.image = new Image();
@@ -32,60 +30,37 @@ async function showSlide(step, automatic = false) {
   try {
     await slide.image.decode();
   } catch {
-    if (request === slideRequest && !automatic) requestedSlide = displayedSlide;
+    if (timer === rotationTimer) nextSlide = (index + 1) % slides.length;
     return;
   }
 
-  if (request !== slideRequest || displayedSlide === index) return;
+  if (timer !== rotationTimer || !canRotate()) return;
   if (!slide.image.isConnected) heroArt.append(slide.image);
-  requestAnimationFrame(() => {
-    if (request !== slideRequest) return;
-    if (automatic && (!rotating || document.hidden)) {
-      requestedSlide = displayedSlide;
-      return;
-    }
-    slides[displayedSlide].image.classList.remove("is-current");
-    slide.image.classList.add("is-current");
-    displayedSlide = index;
-    galleryCaption.querySelector(".gallery-title").textContent = slide.title;
-    galleryCaption.querySelector(".gallery-credit").textContent = slide.year + " · Blender Foundation";
-  });
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  if (timer !== rotationTimer || !canRotate()) return;
+
+  slides[displayedSlide].image.classList.remove("is-current");
+  slide.image.classList.add("is-current");
+  displayedSlide = index;
+  nextSlide = (index + 1) % slides.length;
+  galleryTitle.textContent = slide.title;
+  galleryCredit.textContent = slide.year + " · Blender Foundation";
 }
 
 function scheduleRotation() {
   clearTimeout(rotationTimer);
-  if (!rotating || document.hidden) return;
-  rotationTimer = setTimeout(() => {
-    galleryCaption.setAttribute("aria-live", "off");
-    void showSlide(1, true);
-    scheduleRotation();
+  rotationTimer = undefined;
+  if (!canRotate()) return;
+  const timer = setTimeout(async () => {
+    await advanceSlide(timer);
+    if (timer === rotationTimer) scheduleRotation();
   }, 7000);
+  rotationTimer = timer;
 }
 
-function setRotation(enabled) {
-  rotating = enabled;
-  const label = enabled ? "Pausar galeria" : "Retomar galeria";
-  rotationButton.setAttribute("aria-label", label);
-  rotationButton.title = label;
-  rotationButton.querySelector("use").setAttribute("href", enabled ? "#pause" : "#play");
-  galleryCaption.setAttribute("aria-live", enabled ? "off" : "polite");
-  scheduleRotation();
-}
-
-for (const button of galleryControls.querySelectorAll("[data-gallery-step]")) {
-  button.addEventListener("click", () => {
-    galleryCaption.setAttribute("aria-live", "polite");
-    void showSlide(Number(button.dataset.galleryStep));
-    scheduleRotation();
-  });
-}
-rotationButton.addEventListener("click", () => setRotation(!rotating));
 document.addEventListener("visibilitychange", scheduleRotation);
-motionPreference.addEventListener?.("change", (event) => {
-  if (event.matches) setRotation(false);
-});
-setRotation(rotating);
-galleryControls.hidden = false;
+motionPreference.addEventListener?.("change", scheduleRotation);
+scheduleRotation();
 
 const devices = new Map(
   Array.from(document.querySelectorAll("[data-device]"), (card) => [card.dataset.device, card]),
